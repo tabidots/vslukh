@@ -4,6 +4,19 @@ Select Russian text in the browser, press a hotkey, and hear it read aloud by [S
 
 A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, playback). A minimal Chromium extension just collects the selection and talks to it. Personal tool, macOS only, no cloud services.
 
+- [What it does](#what-it-does)
+- [How it fits together](#how-it-fits-together)
+- [Requirements](#requirements)
+- [Setup](#setup)
+  - [1. Server](#1-server)
+  - [2. Extension](#2-extension)
+  - [3. Background service (optional)](#3-run-the-server-in-the-background-optional)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Limitations](#limitations)
+- [Layout](#layout)
+- [Credits](#credits)
+
 ## What it does
 
 - **Speak (`⌘⇧2`)**: synthesizes the selection with Silero `v5_6_ru` and plays it, while also restoring ё in place. Audio is cached on disk, so pressing the key again on an unchanged selection replays instantly without regenerating.
