@@ -3,13 +3,14 @@
 Select Russian text in the browser, and press a single hotkey to:
 
 1. restore missing **ё** in the selection, and
-2. hear it read aloud by [Silero](https://github.com/snakers4/silero-models).
+2. hear it read aloud by [Silero](https://github.com/snakers4/silero-models), whose voice quality and correctness of stress placement is on par with Yandex Translate's closed-source TTS.
 
 Restoring **ё** is not only helpful for human reading (especially for non-native speakers), but the native macOS Look Up popover and Dictionary.app work are *ё-sensitive*. ([My own dictionary site](http://slovarish.com) is *ё-insensitive*, but on desktop, the Look Up popover can be faster.)
 
-A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, playback). A minimal Chromium extension just collects the selection and talks to it. Personal tool, no cloud services. macOS only for now; feel free to make a PR with compatibilty for other OSes.
+A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, playback). A minimal Chromium extension just collects the selection and talks to it. Personal tool, no cloud services. Originally written for and tested on macOS; other OSes are supported, but not tested.
 
 - [What it does](#what-it-does)
+- [Rationale and who this is for](#rationale-and-who-this-is-for)
 - [How it fits together](#how-it-fits-together)
 - [Requirements](#requirements)
 - [Setup](#setup)
@@ -29,6 +30,34 @@ A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, 
 - **In-place DOM edit**: only the individual `е` characters are replaced via `Text.replaceData`, so links, `<em>`, and other markup inside the selection are untouched.
 - **Stress**: [`silero-stress`](https://pypi.org/project/silero-stress/) marks stress before synthesis (Silero's built-in auto-stress mispronounces words like *вьетнамских*). A hand-maintained override table fixes remaining cases.
 - **Numbers and Latin**: numbers are spelled out by [`rutextnorm`](https://pypi.org/project/rutextnorm/) and Latin-script words are pronounced with a "best guess."
+
+## Rationale and who this is for
+
+I am an intermediate Russian learner who is always looking for ways to make learning more efficient without making it more mechanical. Like all Russian learners, I struggle with word stress, but now generally only with words whose roots are unfamiliar or words with unexpected mobile stress.
+
+There are extensions that will add stress marks to all the text on the active webpage in place, but
+
+First, this adds a lot of unnecessary **visual noise**. You don't need to see stress markings on wordforms you already know. It is enough to be able to hover over an unfamiliar word (or one you aren't confident about) and see its stress in a popup, such as the macOS native Dicionary.app widget.
+
+Second, there is a tradeoff between **efficiency vs. precision**. It is easy to make a program that pulls stress candidates from a dictionary and rewrites the text in place. However, there are many ambiguous words that require a more sophisticated model.
+
+On top of that, a naive program is apt to *add* noise by introducing ambiguity where it does exist, but a human wouldn't perceive it. For example, in an article about cooking, RussianGram marks *блюду* as `блю́ду|блюду́` ( = "to the dish / I guard).
+
+It may be more efficient (and also good listening practice) to simply have TTS read the sentence or paragraph out loud. Now, this requires a TTS model that is both sophisticated and lightweight. That's where Silero comes in. It is purpose-built for Russian (and other languages from that part of the world) and its output, to my ears, is on par with Yandex Translate's closed-source TTS.
+
+Silero's rate of speech is rather fast, but for checking stress, it's not a problem, and Vslukh caches the generated audio for you, so it costs nothing to play back the same text as many times as you want.
+
+However, there is one problem that still causes downstream problems for everything, including the *human* processing (at least for this non-native speaker), and that is the use of **е** instead of **ё** in the majority of cases. To cite a real example, Dictionary.app is ё-sensitive and fails to look up *тушеный*. Without `silero-stress`, the Silero `v5_6_ru` automatic stressor pronounces it *ту́шеный*.
+
+In this instance, there is actually only one possible answer, *тушёный*, so this result is not really excusable.
+
+Overall performance (including non-native Russian-speaking human reading performance) can be improved if the **ё**'s can be given back their rightful place in the text. This is especially important for
+
+- participles (*озву́ченный, укра́шенный* but *совершённый, освещённый*)
+- short forms of adjectives and participles (*силён*; *совершены́, освещены́*)
+- participle-like adjectives (*жа́реный, кра́шеный* but *варёный, сушёный, тушёный, копчёный*)
+
+Thankfully, `silero-stress` is up to the task and fits seamlessly into the processing pipeline, giving you the best of both worlds: easily readable text and correct audio.
 
 ## How it fits together
 
@@ -52,7 +81,7 @@ Both endpoints share one accentor, with its results cached in memory. The audio 
 
 ## Requirements
 
-- macOS (playback uses `afplay`)
+- macOS, Linux, or Windows. Playback uses `afplay`, `paplay`/`aplay`/`ffplay`/`mpv`, or PowerShell, whichever is available.
 - Python 3 with PyTorch (CPU is fast enough, faster than real time)
 - Chrome or another Chromium browser, such as Vivaldi
 
@@ -74,6 +103,8 @@ If not:
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch silero silero-stress rutextnorm soundfile fastapi uvicorn
 ```
+
+(For Windows users, the `venv` activation command is `.venv\Scripts\activate`.)
 
 Then run:
 
@@ -99,7 +130,7 @@ curl -X POST localhost:8765/speak -H 'Content-Type: application/json' \
 
 ### 3. Run the server in the background (optional)
 
-A launchd agent keeps it running. Save as `~/Library/LaunchAgents/local.vslukh.plist`, adjusting the paths:
+On macOS, a launchd agent keeps it running. Save as `~/Library/LaunchAgents/local.vslukh.plist`, adjusting the paths:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -126,6 +157,10 @@ A launchd agent keeps it running. Save as `~/Library/LaunchAgents/local.vslukh.p
 launchctl load ~/Library/LaunchAgents/local.vslukh.plist
 ```
 
+On Linux, a `systemd` user unit with the same `ExecStart` does the job.
+
+On Windows, put a shortcut to `.venv\Scripts\python.exe -m uvicorn server:app --host 127.0.0.1 --port 8765` in `shell:startup`, or use Task Scheduler.
+
 ## Usage
 
 Select text on a page, then press `⌘⇧2` to restore ё in the selection and speak it. Pressing `⌘⇧2` again on the same selection will replay from the cache. Press `⌘⇧0` to stop playback.
@@ -147,10 +182,9 @@ The default Look Up shortcut is `⌘⌥D`. For best results, set **Oxford Russia
 
 ## Limitations
 
-- **Pages**: no text nodes means no ё edit. That covers `<input>`/`<textarea>`, Chrome's PDF viewer and closed shadow DOM. Frameworks that re-render a paragraph can overwrite the edit. Only the top frame is handled.
-- **Numbers**: the normalizer picks a case for the spelled-out number, and it can be wrong on subtle constructions.
+- **Text nodes only**: This isn't a major issue, but ё can only be restored in text nodes, so that excludes `<input>`/`<textarea>` elements, Chrome's PDF viewer and closed shadow DOM. Frameworks that re-render a paragraph can overwrite the edit. Only the top frame is handled.
 - **Homographs**: only as good as `silero-stress` is in context.
-- **Platform**: `afplay` is macOS-specific. On other systems, swap the playback call.
+- **Platforms**: Only tested on macOS. Playback on other systems is auto-detected, and can be overridden via `PLAYER` in `server.py`.
 - **Not a public tool**: no auth, no CORS, no packaging. Server and extension are meant to run on one machine.
 
 ## Layout

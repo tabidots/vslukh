@@ -5,6 +5,8 @@ import re
 import subprocess
 import soundfile as sf
 import torch
+import sys
+import shutil
 from fastapi import FastAPI
 from rutextnorm import normalize_russian
 from pydantic import BaseModel
@@ -66,6 +68,33 @@ def fix_stress(text):
     return _TOKEN.sub(sub, text)
 
 
+# Uncomment one line to force a specific player instead of auto-detection.
+# On Windows, if you experience latency, use ffplay.
+PLAYER = None
+# PLAYER = ['afplay']                                              # macOS
+# PLAYER = ['paplay']                                              # Linux (PulseAudio / PipeWire)
+# PLAYER = ['aplay', '-q']                                         # Linux (ALSA)
+# PLAYER = ['ffplay', '-nodisp', '-autoexit', '-loglevel', 'quiet']  # any OS with ffmpeg
+# PLAYER = ['mpv', '--no-video', '--really-quiet']                 # any OS with mpv
+
+
+def player_cmd(path):
+    if PLAYER:
+        return PLAYER + [path]
+    if sys.platform == 'darwin':
+        return ['afplay', path]
+    if sys.platform == 'win32':
+        p = path.replace("'", "''")        # PowerShell single-quote escaping
+        return ['powershell', '-NoProfile', '-Command',
+                f"(New-Object Media.SoundPlayer '{p}').PlaySync()"]
+    for cmd in (['paplay'], ['aplay', '-q'],
+                ['ffplay', '-nodisp', '-autoexit', '-loglevel', 'quiet'],
+                ['mpv', '--no-video', '--really-quiet']):
+        if shutil.which(cmd[0]):
+            return cmd + [path]
+    raise RuntimeError('No audio player found; set PLAYER in server.py')
+
+
 class Req(BaseModel):
     text: str
     speaker: str = 'xenia'
@@ -91,7 +120,7 @@ def speak(r: Req):
         sf.write(path, synth(t, r.speaker).numpy(), SR)
     if player and player.poll() is None:
         player.terminate()
-    player = subprocess.Popen(['afplay', str(path)])
+    player = subprocess.Popen(player_cmd(str(path)))
     return {'cached': cached}
 
 
