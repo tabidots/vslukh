@@ -1,8 +1,13 @@
 # Vslukh (Вслух, "Aloud")
 
-Select Russian text in the browser, press a hotkey, and hear it read aloud by [Silero](https://github.com/snakers4/silero-models) with correct stress. The same keypress restores missing **ё** in the page text in place, so the native macOS Look Up popover and Dictionary.app work on the selection.
+Select Russian text in the browser, and press a single hotkey to:
 
-A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, playback). A minimal Chromium extension just collects the selection and talks to it. Personal tool, macOS only, no cloud services.
+1. restore missing **ё** in the selection, and
+2. hear it read aloud by [Silero](https://github.com/snakers4/silero-models).
+
+Restoring **ё** is not only helpful for human reading (especially for non-native speakers), but the native macOS Look Up popover and Dictionary.app work are *ё-sensitive*. ([My own dictionary site](http://slovarish.com) is *ё-insensitive*, but on desktop, the Look Up popover can be faster.)
+
+A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, playback). A minimal Chromium extension just collects the selection and talks to it. Personal tool, no cloud services. macOS only for now; feel free to make a PR with compatibilty for other OSes.
 
 - [What it does](#what-it-does)
 - [How it fits together](#how-it-fits-together)
@@ -20,7 +25,7 @@ A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, 
 ## What it does
 
 - **Speak (`⌘⇧2`)**: synthesizes the selection with Silero `v5_6_ru` and plays it, while also restoring ё in place. Audio is cached on disk, so pressing the key again on an unchanged selection replays instantly without regenerating.
-- **ё restoration uses context**: the accentor sees the surrounding sentence, not just the selected word, so homographs like все/всё resolve the way the model resolves them in running text.
+- **ё restoration uses context**: the accentor sees the surrounding sentence, not just the selected word, so homographs like *все/всё* resolve the way the model resolves them in running text.
 - **In-place DOM edit**: only the individual `е` characters are replaced via `Text.replaceData`, so links, `<em>`, and other markup inside the selection are untouched.
 - **Stress**: [`silero-stress`](https://pypi.org/project/silero-stress/) marks stress before synthesis (Silero's built-in auto-stress mispronounces words like *вьетнамских*). A hand-maintained override table fixes remaining cases.
 - **Numbers and Latin**: numbers are spelled out by [`rutextnorm`](https://pypi.org/project/rutextnorm/) and Latin-script words are pronounced with a "best guess."
@@ -124,6 +129,8 @@ launchctl load ~/Library/LaunchAgents/local.vslukh.plist
 ## Usage
 
 Select text on a page, then press `⌘⇧2` to restore ё in the selection and speak it. Pressing `⌘⇧2` again on the same selection will replay from the cache. Press `⌘⇧0` to stop playback.
+
+The default Look Up shortcut is `⌘⌥D`. For best results, set **Oxford Russian Dictionary** *(Русско-английский / Англо-русский)* as the main (topmost) dictionary source in Dictionary.app → Settings.
 
 ## Configuration
 
