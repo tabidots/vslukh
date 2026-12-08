@@ -1,0 +1,33 @@
+{
+    "manifest_version": 3,
+    "name": "Vslukh",
+    "version": "0.1",
+    "permissions": [
+        "activeTab",
+        "scripting"
+    ],
+    "host_permissions": [
+        "http://127.0.0.1:8765/*"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "commands": {
+        "speak": {
+            "suggested_key": {
+                "mac": "Command+Shift+2",
+                "windows": "Ctrl+Shift+2",
+                "linux": "Ctrl+Shift+2"
+              },
+            "description": "Speak selection"
+        },
+        "stop": {
+            "suggested_key": {
+                "mac": "Command+Shift+0",
+                "windows": "Ctrl+Shift+0",
+                "linux": "Ctrl+Shift+0"
+            },
+            "description": "Stop audio"
+        }
+    }
+}
