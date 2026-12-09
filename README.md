@@ -35,9 +35,7 @@ A small local FastAPI server does the heavy lifting (TTS, stress, text cleanup, 
 
 I am an intermediate Russian learner who is always looking for ways to make learning more efficient without making it more mechanical. Like all Russian learners, I struggle with word stress, but now generally only with words whose roots are unfamiliar or words with unexpected mobile stress.
 
-There are extensions that will add stress marks to all the text on the active webpage in place, but
-
-First, this adds a lot of unnecessary **visual noise**. You don't need to see stress markings on wordforms you already know. It is enough to be able to hover over an unfamiliar word (or one you aren't confident about) and see its stress in a popup, such as the macOS native Dicionary.app widget.
+There are extensions that will add stress marks to all the text on the active webpage in place, but first, this adds a lot of unnecessary **visual noise**. You don't need to see stress markings on wordforms you already know. It is enough to be able to hover over an unfamiliar word (or one you aren't confident about) and see its stress in a popup, such as the macOS native Dicionary.app widget.
 
 Second, there is a tradeoff between **efficiency vs. precision**. It is easy to make a program that pulls stress candidates from a dictionary and rewrites the text in place. However, there are many ambiguous words that require a more sophisticated model.
 
